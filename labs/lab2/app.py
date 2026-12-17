@@ -196,4 +196,7 @@ with tab_editor:
             st.session_state[f"done_{int(row['id'])}"] = bool(row["done"])
         st.session_state.tasks = new_tasks
         save_tasks()
+        # правки редактора хранятся по номеру строки; после применения их сбрасываем,
+        # иначе после удаления задачи на другой вкладке они легли бы на чужие строки
+        st.session_state.pop("editor", None)
         st.rerun()

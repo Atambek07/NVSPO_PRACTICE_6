@@ -1,4 +1,5 @@
 """Практическая работа № 4. Дашборд Gapminder (базовый + повышенный уровень)."""
+import csv
 import io
 
 import altair as alt
@@ -18,6 +19,31 @@ LABELS = {
     "year": "Год",
 }
 METRIC_NAMES = {"pop": "Население", "gdpPercap": "ВВП на душу", "lifeExp": "Продолжительность жизни"}
+
+
+@st.cache_data
+def read_csv_bytes(raw: bytes) -> pd.DataFrame:
+    """CSV в UTF-8 или Windows-1251, с разделителем «,», «;» или табуляцией.
+
+    Русскоязычный Excel сохраняет CSV через «;» и в cp1251: без определения разделителя
+    такой файл молча читается как один столбец.
+    """
+    for encoding in ("utf-8-sig", "cp1251"):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise ValueError("неизвестная кодировка (ожидается UTF-8 или Windows-1251)")
+    sample = text[:20_000]
+    if any(ch in sample for ch in "\x00\x01\x02\x03\x04\x05\x06\x07\x08"):
+        raise ValueError("файл двоичный, а не текстовый CSV")
+    try:
+        sep = csv.Sniffer().sniff(sample, delimiters=",;\t").delimiter
+    except csv.Error:
+        sep = ","
+    return pd.read_csv(io.StringIO(text), sep=sep)
 
 
 @st.cache_data
@@ -73,11 +99,15 @@ with tabs[0]:
         title=f"ВВП на душу населения и продолжительность жизни, {year}",
     )
     st.plotly_chart(fig)
-    corr = data[["gdpPercap", "lifeExp"]].corr().iloc[0, 1]
     richest = data.loc[data["gdpPercap"].idxmax()]
+    if len(data) >= 3:  # корреляция по одной-двум странам бессмысленна (NaN или ±1)
+        corr = data[["gdpPercap", "lifeExp"]].corr().iloc[0, 1]
+        trend = "положительная" if corr > 0 else "отрицательная"
+        link = f"Связь {trend}: коэффициент корреляции ВВП и продолжительности жизни = {corr:.2f}. "
+    else:
+        link = "Для оценки связи выберите больше стран. "
     st.caption(
-        f"Связь положительная: коэффициент корреляции ВВП и продолжительности жизни = {corr:.2f}. "
-        f"Самый высокий ВВП на душу — {richest['country']} ({richest['gdpPercap']:,.0f} $), "
+        link + f"Самый высокий ВВП на душу — {richest['country']} ({richest['gdpPercap']:,.0f} $), "
         f"продолжительность жизни там {richest['lifeExp']:.1f} лет."
     )
 
@@ -235,6 +265,11 @@ with tabs[8]:
         .properties(height=200, title="Страны в выделенной области")
     )
     st.altair_chart(alt.vconcat(scatter, bars))
+    st.caption(
+        "Выделите область мышью на верхнем графике: нижний покажет, с каких континентов страны в "
+        "выделении. Например, в 2007 году из 19 стран с продолжительностью жизни ниже 50 лет "
+        "18 — африканские, одна (Афганистан) — азиатская."
+    )
 
 # 10. Собственный CSV (повышенный уровень)
 with tabs[9]:
@@ -243,8 +278,8 @@ with tabs[9]:
         st.info("Загрузите CSV, например tips.csv из лабораторной работы № 3.")
     else:
         try:
-            own = pd.read_csv(io.BytesIO(uploaded.getvalue()))
-        except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as exc:
+            own = read_csv_bytes(uploaded.getvalue())
+        except ValueError as exc:  # ошибки разбора и кодировки — подклассы ValueError
             st.error(f"Не удалось прочитать файл: {exc}")
             own = None
         if own is not None:

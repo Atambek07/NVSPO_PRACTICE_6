@@ -38,7 +38,9 @@ if st.button("Рассчитать", type="primary"):
         st.error("Рост и масса должны быть больше нуля.")
     else:
         bmi = calc_bmi(weight, height)
-        category, kind = classify(bmi)
+        # шкала ВОЗ задана с шагом 0,1: классифицируем то же значение, что видит пользователь
+        # (иначе 24,96 показалось бы как «25,0», но было бы отнесено к норме)
+        category, kind = classify(round(bmi, 1))
         st.metric("ИМТ", f"{bmi:.{digits}f}")
         getattr(st, kind)(category)
 

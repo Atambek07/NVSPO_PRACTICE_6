@@ -1,4 +1,5 @@
 """Практическая работа № 3. Анализ набора данных (базовый + повышенный уровень)."""
+import csv
 import io
 import time
 
@@ -13,7 +14,27 @@ AGG_FUNCS = {"Среднее": "mean", "Сумма": "sum", "Медиана": "m
 
 @st.cache_data
 def read_csv_bytes(raw: bytes) -> pd.DataFrame:
-    return pd.read_csv(io.BytesIO(raw))
+    """CSV в UTF-8 или Windows-1251, с разделителем «,», «;» или табуляцией.
+
+    Русскоязычный Excel сохраняет CSV через «;» и в cp1251: без определения разделителя
+    такой файл молча читается как один столбец.
+    """
+    for encoding in ("utf-8-sig", "cp1251"):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise ValueError("неизвестная кодировка (ожидается UTF-8 или Windows-1251)")
+    sample = text[:20_000]
+    if any(ch in sample for ch in "\x00\x01\x02\x03\x04\x05\x06\x07\x08"):
+        raise ValueError("файл двоичный, а не текстовый CSV")
+    try:
+        sep = csv.Sniffer().sniff(sample, delimiters=",;\t").delimiter
+    except csv.Error:
+        sep = ","
+    return pd.read_csv(io.StringIO(text), sep=sep)
 
 
 @st.cache_data
@@ -42,7 +63,7 @@ if uploaded is not None:
         st.stop()
     try:
         df, elapsed = timed(read_csv_bytes, raw)
-    except (pd.errors.ParserError, UnicodeDecodeError, pd.errors.EmptyDataError) as exc:
+    except ValueError as exc:  # ParserError, EmptyDataError, ошибки кодировки — подклассы ValueError
         st.error(f"Файл не похож на корректный CSV: {exc}")
         st.stop()
     if df.empty or df.shape[1] == 0:

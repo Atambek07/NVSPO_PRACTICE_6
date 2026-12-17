@@ -1,4 +1,5 @@
 """Практическая работа № 5. Классификация: обучение и предсказание (базовый + повышенный)."""
+import csv
 import io
 import pickle
 
@@ -42,7 +43,27 @@ def load_data(name):
 
 @st.cache_data
 def read_csv_bytes(raw: bytes) -> pd.DataFrame:
-    return pd.read_csv(io.BytesIO(raw))
+    """CSV в UTF-8 или Windows-1251, с разделителем «,», «;» или табуляцией.
+
+    Русскоязычный Excel сохраняет CSV через «;» и в cp1251: без определения разделителя
+    такой файл молча читается как один столбец.
+    """
+    for encoding in ("utf-8-sig", "cp1251"):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise ValueError("неизвестная кодировка (ожидается UTF-8 или Windows-1251)")
+    sample = text[:20_000]
+    if any(ch in sample for ch in "\x00\x01\x02\x03\x04\x05\x06\x07\x08"):
+        raise ValueError("файл двоичный, а не текстовый CSV")
+    try:
+        sep = csv.Sniffer().sniff(sample, delimiters=",;\t").delimiter
+    except csv.Error:
+        sep = ","
+    return pd.read_csv(io.StringIO(text), sep=sep)
 
 
 def split(X, y, test_size, seed):
@@ -66,12 +87,18 @@ def build_model(name, params, seed, X):
     return make_pipeline(prep, clf)
 
 
-@st.cache_resource
+@st.cache_resource(max_entries=64)  # не копим модели бесконечно при переборе параметров
 def train_model(data_key, X, y, model_name, params_items, test_size, seed):
     X_train, _, y_train, _ = split(X, y, test_size, seed)
     model = build_model(model_name, dict(params_items), seed, X)
     model.fit(X_train, y_train)
     return model
+
+
+@st.cache_data(max_entries=64)
+def cross_validate(data_key, X, y, model_name, params_items, seed, folds):
+    # без кеша 5 обучений повторялись бы при каждом движении любого слайдера
+    return cross_val_score(build_model(model_name, dict(params_items), seed, X), X, y, cv=folds)
 
 
 st.caption("Практическая работа 5 · Машинное обучение")
@@ -100,7 +127,7 @@ if dataset == OWN:
         st.stop()
     try:
         own = read_csv_bytes(uploaded.getvalue())
-    except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as exc:
+    except ValueError as exc:  # ошибки разбора и кодировки — подклассы ValueError
         st.error(f"Не удалось прочитать файл: {exc}")
         st.stop()
     target = st.selectbox("Столбец-цель", own.columns, index=len(own.columns) - 1)
@@ -113,11 +140,15 @@ if dataset == OWN:
         st.stop()
     own = own.dropna(subset=[target])
     counts = own[target].value_counts()
+    if counts.size > 20:  # проверяем раньше: у непрерывной величины почти все значения уникальны
+        st.error(f"В столбце «{target}» {counts.size} разных значений: это похоже на число для регрессии, "
+                 "а не на класс. Выберите столбец с категориями.")
+        st.stop()
     if counts.size < 2 or counts.min() < 2:
         st.error("В целевом столбце нужно минимум два класса, по 2 и более объекта в каждом.")
         st.stop()
     X = own[features]
-    classes = sorted(own[target].unique())
+    classes = sorted(own[target].unique(), key=str)  # key=str: в столбце могут смешаться строки и числа
     class_names = [str(c) for c in classes]
     y = own[target].map({c: i for i, c in enumerate(classes)}).rename("target")
     data_key = (uploaded.name, uploaded.size, target, tuple(features))
@@ -125,9 +156,15 @@ else:
     X, y, class_names = load_data(dataset)
     data_key = dataset
 
-X_train, X_test, y_train, y_test = split(X, y, test_size, seed)
-model = train_model(data_key, X, y, model_name, tuple(sorted(params.items())), test_size, seed)
-y_pred = model.predict(X_test)
+try:
+    X_train, X_test, y_train, y_test = split(X, y, test_size, seed)
+    model = train_model(data_key, X, y, model_name, tuple(sorted(params.items())), test_size, seed)
+    y_pred = model.predict(X_test)
+except ValueError as exc:
+    # на малых наборах: тест меньше числа классов, соседей k больше, чем объектов, и т. п.
+    st.error(f"Модель не обучилась на этих данных: {exc}. Уменьшите k или долю теста либо выберите другой набор.")
+    st.stop()
+CV_FOLDS = int(min(5, y.value_counts().min()))  # в каждом блоке должен быть каждый класс
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -145,14 +182,14 @@ with tab_data:
 
 with tab_quality:
     acc = accuracy_score(y_test, y_pred)
-    cv = cross_val_score(build_model(model_name, params, seed, X), X, y, cv=5)
+    cv = cross_validate(data_key, X, y, model_name, tuple(sorted(params.items())), seed, CV_FOLDS)
     m1, m2, m3 = st.columns(3)
     m1.metric("Accuracy на тесте", f"{acc:.3f}")
-    m2.metric("Кросс-валидация (5 блоков)", f"{cv.mean():.3f}", help="Среднее accuracy по 5 блокам")
+    m2.metric(f"Кросс-валидация ({CV_FOLDS} блоков)", f"{cv.mean():.3f}", help=f"Среднее accuracy по {CV_FOLDS} блокам")
     m3.metric("Разброс CV (σ)", f"{cv.std():.3f}")
     st.caption(
         "Оценка по одному разбиению зависит от того, какие объекты попали в тест; "
-        f"кросс-валидация усредняет 5 разбиений: {', '.join(f'{v:.3f}' for v in cv)}."
+        f"кросс-валидация усредняет {CV_FOLDS} разбиений: {', '.join(f'{v:.3f}' for v in cv)}."
     )
     cm = confusion_matrix(y_test, y_pred)
     fig = px.imshow(
