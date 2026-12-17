@@ -22,7 +22,8 @@ def require_login() -> None:
     if not expected or st.session_state.get("authenticated"):
         return
 
-    st.title("🔒 Вход")
+    st.caption("Персональный дашборд")
+    st.title("Вход")
     with st.form("login"):
         password = st.text_input("Пароль", type="password")
         submitted = st.form_submit_button("Войти")

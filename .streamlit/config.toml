@@ -1,10 +1,31 @@
-[theme]
-base = "light"
-primaryColor = "#1f6f8b"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#eef4f7"
-textColor = "#1b262c"
-font = "sans serif"
+# Тема «лабораторный журнал»: нейтральная графитовая бумага, один чернильный акцент,
+# IBM Plex для текста и цифр. Цвет — только в графиках и в одном акценте.
+
+[client]
+toolbarMode = "minimal"
 
 [server]
 headless = true
+
+[theme]
+base = "light"
+primaryColor = "#2f5d8a"
+backgroundColor = "#fafafa"
+secondaryBackgroundColor = "#f1f2f4"
+textColor = "#171717"
+linkColor = "#2f5d8a"
+borderColor = "#e4e4e7"
+showWidgetBorder = true
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+headingFontWeights = [500, 500, 500, 500, 500, 500]
+headingFontSizes = ["2.25rem", "1.5rem", "1.25rem"]
+metricValueFontWeight = 500
+baseRadius = "8px"
+buttonRadius = "8px"
+# чернила, охра, шалфей, слива, олива, графит — по смыслу «разные серии», без неона
+chartCategoricalColors = ["#2f5d8a", "#c2703d", "#5b8c6b", "#8a5a83", "#a08a3c", "#7a8296"]
+chartSequentialColors = ["#eef3f8", "#d6e2ee", "#b9cde0", "#98b5d0", "#779cbf", "#5a84ad", "#456f99", "#2f5d8a", "#244a6f", "#1a3754"]
+
+[theme.sidebar]
+backgroundColor = "#f4f4f5"

@@ -44,7 +44,8 @@ def delete_note(note_id):
 
 
 init_db()
-st.title("📝 Заметки")
+st.caption("Практическая работа 6 · База данных SQLite")
+st.title("Заметки")
 
 with st.form("note_form", clear_on_submit=True):
     title = st.text_input("Заголовок", max_chars=200)
@@ -58,7 +59,7 @@ if submitted:
         st.error("Заголовок не может быть пустым")
 
 st.subheader("Сохранённые заметки")
-query = st.text_input("🔍 Поиск")
+query = st.text_input("Поиск", placeholder="Заголовок или текст")
 notes = load_notes(query)
 if not notes:
     st.info("Заметок пока нет.")

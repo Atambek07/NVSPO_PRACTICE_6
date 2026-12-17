@@ -24,7 +24,8 @@ def train():
 
 
 model, acc, X, classes = train()
-st.title("🤖 Классификатор ирисов")
+st.caption("Практическая работа 6 · Модель из ПР 5")
+st.title("Классификатор ирисов")
 st.metric("Accuracy на тестовой выборке", f"{acc:.3f}")
 
 values = {}

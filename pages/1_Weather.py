@@ -33,7 +33,8 @@ def get_forecast(lat: float, lon: float, days: int) -> pd.DataFrame:
     return df
 
 
-st.title("🌤 Прогноз погоды")
+st.caption("Практическая работа 6 · Данные из API")
+st.title("Прогноз погоды")
 
 c1, c2 = st.columns(2)
 city = c1.selectbox("Город", list(CITIES))
@@ -51,7 +52,7 @@ m2.metric("Минимум, °C", f"{df['temperature_2m'].min():.1f}")
 m3.metric("Осадки, мм", f"{df['precipitation'].sum():.1f}")
 
 fig = px.line(
-    df, x="time", y="temperature_2m", template="plotly_white",
+    df, x="time", y="temperature_2m",
     labels={"time": "Время", "temperature_2m": "Температура, °C"},
     title=f"Температура воздуха: {city}, {days} дн.",
 )
