@@ -1,5 +1,6 @@
-"""Проверка пароля из st.secrets; вызывается в начале каждой страницы."""
+"""Вход по паролю из st.secrets; вызывается в Home.py до запуска любой страницы."""
 import hmac
+import time
 
 import streamlit as st
 
@@ -31,5 +32,6 @@ def require_login() -> None:
         if hmac.compare_digest(password.encode(), expected.encode()):
             st.session_state.authenticated = True
             st.rerun()
+        time.sleep(1)  # пауза после ошибки замедляет перебор паролей
         st.error("Неверный пароль")
     st.stop()
