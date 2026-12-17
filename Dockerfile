@@ -5,7 +5,8 @@ FROM python:3.12-slim
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# увеличенный таймаут и повторы: на медленном канале PyPI обрывает скачивание крупных пакетов
+RUN pip install --no-cache-dir --default-timeout=120 --retries 10 -r requirements.txt
 
 COPY . .
 # процесс не от root: так меньше ущерба, если в приложении найдётся уязвимость
