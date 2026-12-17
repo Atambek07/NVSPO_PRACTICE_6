@@ -32,7 +32,8 @@ def add_note(title, body):
 def load_notes(query=""):
     with closing(get_conn()) as conn:
         return conn.execute(
-            "SELECT id, title, body, created_at FROM notes "
+            # created_at хранится в UTC (CURRENT_TIMESTAMP); показываем местное время сервера
+            "SELECT id, title, body, datetime(created_at, 'localtime') FROM notes "
             "WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC",
             (f"%{query}%", f"%{query}%"),
         ).fetchall()
