@@ -1,0 +1,13 @@
+# в образ не попадают окружение, кеш, данные пользователя, секреты и материалы отчёта
+.venv/
+venv/
+__pycache__/
+*.pyc
+.git/
+data/*.db
+.streamlit/secrets.toml
+labs/lab2/tasks.json
+screenshots/
+*.docx
+Dockerfile
+.dockerignore
