@@ -1,0 +1,7 @@
+streamlit>=1.50
+pandas
+numpy
+plotly
+altair
+requests
+scikit-learn

@@ -1,0 +1,23 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+*.swp
+*.bak
+
+# Office lock files
+.~lock.*#
+~$*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Streamlit secrets / local config
+.env
+.streamlit/secrets.toml
+
+# SQLite: база создаётся при первом запуске
+data/*.db
