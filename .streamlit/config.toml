@@ -23,8 +23,8 @@ headingFontSizes = ["2.25rem", "1.5rem", "1.25rem"]
 metricValueFontWeight = 500
 baseRadius = "8px"
 buttonRadius = "8px"
-# чернила, охра, шалфей, слива, олива, графит — по смыслу «разные серии», без неона
-chartCategoricalColors = ["#2f5d8a", "#c2703d", "#5b8c6b", "#8a5a83", "#a08a3c", "#7a8296"]
+# чернила, охра, шалфей, слива, олива, графит, морская волна — по смыслу «разные серии», без неона
+chartCategoricalColors = ["#2f5d8a", "#c2703d", "#5b8c6b", "#8a5a83", "#a08a3c", "#7a8296", "#4f8a8b"]
 chartSequentialColors = ["#eef3f8", "#d6e2ee", "#b9cde0", "#98b5d0", "#779cbf", "#5a84ad", "#456f99", "#2f5d8a", "#244a6f", "#1a3754"]
 
 [theme.sidebar]
